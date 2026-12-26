@@ -84,6 +84,29 @@
         "type": "github"
       }
     },
+    "nix-overlay": {
+      "inputs": {
+        "git-hooks": [
+          "git-hooks"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798291033,
+        "narHash": "sha256-WKC9YdRddgX1hWFqluPKFTlfJ6kiR811ZYyFg9pM9s0=",
+        "owner": "i9wa4",
+        "repo": "nix-overlay",
+        "rev": "d738d0be5470df86eb667411258f38ea291920d7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "i9wa4",
+        "repo": "nix-overlay",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1798117420,
@@ -119,9 +142,10 @@
       "inputs": {
         "flake-parts": "flake-parts",
         "git-hooks": "git-hooks",
-        "treefmt-nix": "treefmt-nix",
+        "markdown-formatter": "markdown-formatter",
+        "nix-overlay": "nix-overlay",
         "nixpkgs": "nixpkgs",
-        "markdown-formatter": "markdown-formatter"
+        "treefmt-nix": "treefmt-nix"
       }
     },
     "treefmt-nix": {

@@ -15,9 +15,11 @@ depends on the account and region. Check pricing and networking costs first.
 
 ## 1. Development
 
-Run `nix develop` to install pre-commit hooks and put tenv on PATH. On first
-use, tenv installs the Terraform version pinned in `.terraform-version`.
-Update that file to change Terraform for development and GitHub Actions.
+Run `nix develop` to install pre-commit hooks. The
+[nix-overlay](https://github.com/i9wa4/nix-overlay) input pins Terraform.
+Dependabot checks flake inputs daily. To pick up a merged release immediately,
+run `nix flake update nix-overlay` and review the lockfile diff. Intel Macs use
+tenv with the same Terraform version.
 
 Stage new files before running Nix checks. Review and stage formatter changes.
 

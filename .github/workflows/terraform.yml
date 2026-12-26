@@ -43,9 +43,7 @@ jobs:
       - name: Scan Git history
         run: nix develop .#ci --command bash -c 'gitleaks detect --redact && betterleaks git --redact'
       - name: Validate Terraform
-        env:
-          TENV_AUTO_INSTALL: "true"
-        run: nix shell .#tenv --command bash scripts/check-terraform.sh
+        run: nix shell .#terraform --command bash scripts/check-terraform.sh
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -70,9 +68,8 @@ jobs:
       - name: Install Terraform
         working-directory: .
         run: |
-          tenv=$(nix build .#tenv --no-link --print-out-paths)
-          "$tenv/bin/tenv" tf install
-          echo "$tenv/bin" >> "$GITHUB_PATH"
+          tf=$(nix build .#terraform --no-link --print-out-paths)
+          echo "$tf/bin" >> "$GITHUB_PATH"
       - name: Plan or apply
         env:
           ARM_USE_OIDC: "true"

@@ -2,6 +2,11 @@
   description = "Azure Workbench";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nix-overlay = {
+      url = "github:i9wa4/nix-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.git-hooks.follows = "git-hooks";
+    };
     flake-parts.url = "github:hercules-ci/flake-parts";
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
@@ -44,6 +49,16 @@
           ...
         }:
         let
+          # The overlay has no Intel macOS binary.
+          terraform =
+            if system == "x86_64-darwin" then
+              pkgs.writeShellScriptBin "terraform" ''
+                export TENV_AUTO_INSTALL=true
+                export TFENV_TERRAFORM_VERSION=${inputs.nix-overlay.packages.aarch64-darwin.terraform.version}
+                exec ${pkgs.tenv}/bin/terraform "$@"
+              ''
+            else
+              inputs.nix-overlay.packages.${system}.terraform;
           ghWorkflowFiles = "^\\.github/workflows/.*\\.(yml|yaml)$";
           rumdlConfig = pkgs.writeText "rumdl.toml" ''
             disable = ["MD041"]
@@ -56,6 +71,7 @@
         in
         {
           packages = {
+            inherit terraform;
             inherit (pkgs)
               actionlint
               azure-cli
@@ -70,9 +86,8 @@
               ;
           };
           devShells.default = pkgs.mkShellNoCC {
-            TENV_AUTO_INSTALL = "true";
             packages = [
-              pkgs.tenv
+              terraform
               pkgs.azure-cli
             ];
             shellHook = config.pre-commit.installationScript;
@@ -188,11 +203,11 @@
               # CI runs this separately because provider downloads need the network.
               terraform-check = {
                 enable = true;
-                files = "(\\.terraform-version|\\.tf|\\.tfvars|\\.terraform\\.lock\\.hcl|scripts/check-terraform\\.sh)$";
+                files = "(flake\\.(nix|lock)|\\.tf|\\.tfvars|\\.terraform\\.lock\\.hcl|scripts/check-terraform\\.sh)$";
                 pass_filenames = false;
                 entry = "${pkgs.writeShellScript "check-terraform" ''
                   if [ -n "$NIX_BUILD_TOP" ]; then exit 0; fi
-                  export PATH=${pkgs.tenv}/bin:$PATH TENV_AUTO_INSTALL=true
+                  export PATH=${terraform}/bin:$PATH
                   exec bash scripts/check-terraform.sh
                 ''}";
               };
