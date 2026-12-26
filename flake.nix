@@ -64,7 +64,17 @@
         in
         {
           packages = {
-            inherit (pkgs) gh-actions-lock;
+            inherit (pkgs)
+              actionlint
+              azure-cli
+              deadnix
+              gh-actions-lock
+              nixfmt
+              rumdl
+              shellcheck
+              shfmt
+              statix
+              ;
             inherit terraform;
           };
           devShells.default = pkgs.mkShellNoCC {
