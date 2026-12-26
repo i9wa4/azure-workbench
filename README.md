@@ -17,7 +17,7 @@ depends on the account and region. Check pricing and networking costs first.
 
 Run `nix develop` to install pre-commit hooks. The
 [nix-overlay](https://github.com/i9wa4/nix-overlay) input pins Terraform.
-Dependabot checks flake inputs daily. To pick up a merged release immediately,
+Dependabot checks flake inputs monthly. To pick up a merged release immediately,
 run `nix flake update nix-overlay` and review the lockfile diff. Intel Macs use
 tenv with the same Terraform version.
 
