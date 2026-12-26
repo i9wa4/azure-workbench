@@ -1,1 +1,51 @@
 # azure-workbench
+
+My personal Azure environment for Databricks development and experimentation.
+
+Each Terraform root owns a separate state. Apply them in order.
+
+| Root | Resources | State |
+| --- | --- | --- |
+| bootstrap | Storage account and private container | Local, back up securely |
+| foundation | Resource group in Japan East | tfstate/foundation.tfstate |
+| databricks | Premium workspace without a persistent cluster | tfstate/databricks.tfstate |
+
+The workspace looks up the resource group by name. Serverless availability depends on
+the account and region. Check Azure pricing and managed networking costs before applying.
+
+## Bootstrap once
+
+Enter the Nix shell on macOS or Linux. Select a dedicated subscription where you can
+create resource groups and storage, then choose a globally unique storage account name
+(3–24 lowercase letters and digits).
+
+```sh
+nix develop
+az login
+az account set --subscription '<subscription-id>'
+export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+export TF_VAR_storage_account_name='<storage-account-name>'
+terraform -chdir=bootstrap init
+terraform -chdir=bootstrap apply
+```
+
+Keep the same storage account name for future runs. Back up bootstrap/terraform.tfstate
+in encrypted storage. Keep state, plans and credentials out of Git.
+
+## Deploy through GitHub Actions
+
+1. Create a GitHub environment named `azure` restricted to the main branch.
+2. Configure an Entra federated identity for GitHub Actions with issuer
+   `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`
+   and subject `repo:i9wa4/azure-workbench:environment:azure`.
+3. Grant it Storage Blob Data Contributor on the state container and permissions to
+   create the resource group and Databricks workspace in the selected subscription.
+   Ensure the required Azure resource providers are registered.
+4. Set environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+   `AZURE_SUBSCRIPTION_ID` and `STATE_ACCOUNT` (the storage account name).
+5. Run **Actions → Terraform → Run workflow** on main for foundation.
+   Inspect the plan, then run again with **Apply changes** selected.
+   This creates and applies a fresh plan. Repeat for databricks.
+
+PRs and pushes only check the flake and Terraform configuration. Workflow logs
+are public. Keep sensitive values out of resource names and outputs.
