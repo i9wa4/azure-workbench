@@ -1,6 +1,7 @@
-# Repository development instructions
+# AGENTS.md
 
-Use `nix develop`. Follow the [development checks](README.md#1-development).
+Follow [Development](README.md#1-development) for setup and checks.
+Use `nix develop`.
 Stage new files before running `nix flake check`. The nix-overlay input in
 `flake.lock` pins Terraform.
 
