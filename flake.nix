@@ -53,14 +53,6 @@
             headings = false
             reflow = true
           '';
-
-          inherit
-            (import inputs.nixpkgs {
-              inherit system;
-              config.allowUnfreePredicate = p: inputs.nixpkgs.lib.getName p == "terraform";
-            })
-            terraform
-            ;
         in
         {
           packages = {
@@ -74,12 +66,13 @@
               shellcheck
               shfmt
               statix
+              tenv
               ;
-            inherit terraform;
           };
           devShells.default = pkgs.mkShellNoCC {
+            TENV_AUTO_INSTALL = "true";
             packages = [
-              terraform
+              pkgs.tenv
               pkgs.azure-cli
             ];
             shellHook = config.pre-commit.installationScript;
@@ -195,12 +188,12 @@
               # CI runs this separately because provider downloads need the network.
               terraform-check = {
                 enable = true;
-                files = "(\\.tf|\\.tfvars|\\.terraform\\.lock\\.hcl|scripts/check-terraform\\.sh)$";
+                files = "(\\.terraform-version|\\.tf|\\.tfvars|\\.terraform\\.lock\\.hcl|scripts/check-terraform\\.sh)$";
                 pass_filenames = false;
                 entry = "${pkgs.writeShellScript "check-terraform" ''
                   if [ -n "$NIX_BUILD_TOP" ]; then exit 0; fi
-                  export PATH=${pkgs.nix}/bin:$PATH
-                  exec nix shell .#terraform --command bash scripts/check-terraform.sh
+                  export PATH=${pkgs.tenv}/bin:$PATH TENV_AUTO_INSTALL=true
+                  exec bash scripts/check-terraform.sh
                 ''}";
               };
             };

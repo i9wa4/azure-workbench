@@ -15,8 +15,11 @@ depends on the account and region. Check pricing and networking costs first.
 
 ## 1. Development
 
-Run `nix develop` once per clone to install pre-commit hooks. Stage new files
-before running Nix checks. Review and stage any formatter changes again.
+Run `nix develop` to install pre-commit hooks and put tenv on PATH. On first
+use, tenv installs the Terraform version pinned in `.terraform-version`.
+Update that file to change Terraform for development and GitHub Actions.
+
+Stage new files before running Nix checks. Review and stage formatter changes.
 
 - `nix fmt` formats Nix, shell and Markdown files.
 - `nix flake check` runs formatting checks and the offline pre-commit suite.

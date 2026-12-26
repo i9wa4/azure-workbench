@@ -6,7 +6,6 @@ workflows:
     '.github/workflows/terraform.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c'
-        - 'hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd'
 dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
         ref: 'v7.0.1'
@@ -18,8 +17,3 @@ dependencies:
         commit: 'sha1-f0447bf06aa65bf41cbcb8dc59be1676534b620c'
         owner_id: 36824654
         repo_id: 212301524
-    'hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd':
-        ref: 'v3.1.2'
-        commit: 'sha1-b9cd54a3c349d3f38e8881555d616ced269862dd'
-        owner_id: 761456
-        repo_id: 258271226

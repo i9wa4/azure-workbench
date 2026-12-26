@@ -23,8 +23,6 @@ defaults:
 
 jobs:
   validate:
-    outputs:
-      terraform_version: ${{ steps.terraform.outputs.version }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -44,16 +42,10 @@ jobs:
       - run: nix flake check --print-build-logs
       - name: Scan Git history
         run: nix develop .#ci --command bash -c 'gitleaks detect --redact && betterleaks git --redact'
-      - name: Resolve Terraform from the flake
-        id: terraform
-        run: |
-          version=$(nix eval --raw .#terraform.version)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
-        with:
-          terraform_version: ${{ steps.terraform.outputs.version }}
-          terraform_wrapper: false
-      - run: bash scripts/check-terraform.sh
+      - name: Validate Terraform
+        env:
+          TENV_AUTO_INSTALL: "true"
+        run: nix shell .#tenv --command bash scripts/check-terraform.sh
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -72,10 +64,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
-          terraform_version: ${{ needs.validate.outputs.terraform_version }}
-          terraform_wrapper: false
+          github_access_token: ${{ github.token }}
+      - name: Install Terraform
+        working-directory: .
+        run: |
+          tenv=$(nix build .#tenv --no-link --print-out-paths)
+          "$tenv/bin/tenv" tf install
+          echo "$tenv/bin" >> "$GITHUB_PATH"
       - name: Plan or apply
         env:
           ARM_USE_OIDC: "true"
