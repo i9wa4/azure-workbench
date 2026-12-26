@@ -61,13 +61,6 @@ jobs:
     defaults:
       run:
         working-directory: ${{ inputs.root }}
-    env:
-      ARM_USE_OIDC: "true"
-      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      STATE_ACCOUNT: ${{ secrets.STATE_ACCOUNT }}
-      TF_INPUT: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +69,18 @@ jobs:
         with:
           terraform_version: 1.13.5
           terraform_wrapper: false
-      - run: terraform init -lockfile=readonly -backend-config="storage_account_name=$STATE_ACCOUNT"
-      - run: terraform plan -out=workbench.tfplan
-      - if: inputs.apply
-        run: terraform apply workbench.tfplan
+      - name: Plan or apply
+        env:
+          ARM_USE_OIDC: "true"
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          STATE_ACCOUNT: ${{ secrets.STATE_ACCOUNT }}
+          TF_INPUT: "false"
+          APPLY: ${{ inputs.apply }}
+        run: |
+          terraform init -lockfile=readonly -backend-config="storage_account_name=$STATE_ACCOUNT"
+          terraform plan -out=workbench.tfplan
+          if [[ "$APPLY" == "true" ]]; then
+            terraform apply workbench.tfplan
+          fi

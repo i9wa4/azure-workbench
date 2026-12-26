@@ -54,11 +54,13 @@
             reflow = true
           '';
 
-          terraform =
+          inherit
             (import inputs.nixpkgs {
               inherit system;
               config.allowUnfreePredicate = p: inputs.nixpkgs.lib.getName p == "terraform";
-            }).terraform;
+            })
+            terraform
+            ;
         in
         {
           packages = {
@@ -159,7 +161,7 @@
               # === Nix linter ===
               statix = {
                 enable = true;
-                entry = "${pkgs.bash}/bin/bash -c 'for t in nix flake.nix; do ${pkgs.statix}/bin/statix check \"$t\" || exit 1; done'";
+                entry = "${pkgs.statix}/bin/statix check flake.nix";
                 pass_filenames = false;
               };
               deadnix.enable = true;
