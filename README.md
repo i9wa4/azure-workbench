@@ -53,16 +53,26 @@ credentials out of Git.
 
 ## 3. Deploy through GitHub Actions
 
-1. Create a GitHub environment named `azure` restricted to the main branch.
+1. Restrict the `azure` environment to the `main` branch and disable
+   administrator bypass.
+
 2. Configure an Entra federated identity for GitHub Actions with issuer
    `https://token.actions.githubusercontent.com`, audience
-   `api://AzureADTokenExchange` and subject
-   `repo:i9wa4/azure-workbench:environment:azure`.
+   `api://AzureADTokenExchange` and the following immutable subject for this
+   repository. Confirm the owner and repository IDs before deploying from a
+   fork or after a transfer.
+
+   ```text
+   repo:i9wa4@127664533/azure-workbench@1512186507:environment:azure
+   ```
+
 3. Grant it Storage Blob Data Contributor on the state container and permissions
    to create the resource group and Databricks workspace in the selected
    subscription. Ensure the required Azure resource providers are registered.
+
 4. Set environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID` and `STATE_ACCOUNT` (the storage account name).
+
 5. Run **Actions → ci → Run workflow** on main for foundation.
    Inspect the plan, then run again with **Apply changes** selected.
    This creates and applies a fresh plan. Repeat for databricks.
