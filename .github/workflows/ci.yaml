@@ -1,19 +1,29 @@
-name: Terraform
+name: ci
+run-name: ${{ github.event_name }} on ${{ github.ref_name }} by @${{ github.actor }}
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       root:
         type: choice
-        options: [foundation, databricks]
+        options:
+          - foundation
+          - databricks
         required: true
       apply:
         description: Apply changes
         type: boolean
         default: false
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
 
 permissions: {}
 
@@ -21,33 +31,52 @@ defaults:
   run:
     shell: bash
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
-  validate:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
           fetch-depth: 0
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           github_access_token: ${{ github.token }}
-      - name: Verify Actions provenance
+
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-gc6g-daemon-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}
+          gc-max-store-size-linux: 6G
+
+      - name: Verify GitHub Actions lockfile provenance
         env:
           GH_TOKEN: ${{ github.token }}
         run: nix run .#gh-actions-lock -- --verify
-      - run: nix flake check --print-build-logs
-      - name: Scan Git history
-        run: nix develop .#ci --command bash -c 'gitleaks detect --redact && betterleaks git --redact'
+
+      - name: Run nix flake check
+        run: nix flake check --print-build-logs
+
       - name: Validate Terraform
         run: nix shell .#terraform --command bash scripts/check-terraform.sh
 
+      - name: Run leak history scans
+        run: nix develop .#ci --command bash -c 'gitleaks detect --verbose --redact && betterleaks git --verbose --redact'
+
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: validate
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: azure
@@ -58,18 +87,24 @@ jobs:
     defaults:
       run:
         working-directory: ${{ inputs.root }}
+
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           github_access_token: ${{ github.token }}
+
       - name: Install Terraform
         working-directory: .
         run: |
           tf=$(nix build .#terraform --no-link --print-out-paths)
           echo "$tf/bin" >> "$GITHUB_PATH"
+
       - name: Plan or apply
         env:
           ARM_USE_OIDC: "true"

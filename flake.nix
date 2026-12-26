@@ -1,21 +1,21 @@
 {
   description = "Azure Workbench";
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    nix-overlay = {
-      url = "github:i9wa4/nix-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.git-hooks.follows = "git-hooks";
-    };
     flake-parts.url = "github:hercules-ci/flake-parts";
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nix-overlay = {
+      url = "github:i9wa4/nix-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.git-hooks.follows = "git-hooks";
     };
     markdown-formatter = {
       url = "github:i9wa4/markdown-formatter";
@@ -26,8 +26,8 @@
         treefmt-nix.follows = "treefmt-nix";
       };
     };
-
   };
+
   outputs =
     inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
@@ -37,10 +37,12 @@
         "aarch64-linux"
         "x86_64-linux"
       ];
+
       imports = [
         inputs.git-hooks.flakeModule
         inputs.treefmt-nix.flakeModule
       ];
+
       perSystem =
         {
           config,
@@ -59,6 +61,7 @@
               ''
             else
               inputs.nix-overlay.packages.${system}.terraform;
+
           ghWorkflowFiles = "^\\.github/workflows/.*\\.(yml|yaml)$";
           rumdlConfig = pkgs.writeText "rumdl.toml" ''
             disable = ["MD041"]
@@ -85,6 +88,8 @@
               tenv
               ;
           };
+
+          # nix develop
           devShells.default = pkgs.mkShellNoCC {
             packages = [
               terraform
@@ -92,18 +97,23 @@
             ];
             shellHook = config.pre-commit.installationScript;
           };
+
           devShells.ci = pkgs.mkShellNoCC {
             packages = [
               pkgs.gitleaks
               pkgs.betterleaks
             ];
           };
+
+          # nix fmt
           treefmt = {
             projectRootFile = "flake.nix";
-            programs.nixfmt.enable = true;
-            programs.shfmt = {
-              enable = true;
-              indent_size = 2;
+            programs = {
+              nixfmt.enable = true;
+              shfmt = {
+                enable = true;
+                indent_size = 2;
+              };
             };
             settings.formatter.rumdl = {
               command = "${pkgs.rumdl}/bin/rumdl";
@@ -115,10 +125,13 @@
               includes = [ "*.md" ];
             };
           };
+
+          # nix flake check
           pre-commit = {
             check.enable = true;
             settings.package = pkgs.pre-commit;
             settings.hooks = {
+              # === General file checks ===
               end-of-file-fixer.enable = true;
               trim-trailing-whitespace = {
                 enable = true;
@@ -146,6 +159,8 @@
                 entry = "${pkgs.betterleaks}/bin/betterleaks git --pre-commit --redact --staged";
                 pass_filenames = false;
               };
+
+              # === GitHub Actions linters ===
               actionlint.enable = true;
 
               actions-lock = {
@@ -184,6 +199,7 @@
               };
               deadnix.enable = true;
 
+              # === Markdown ===
               rumdl-check = {
                 enable = true;
                 entry = "${pkgs.rumdl}/bin/rumdl check --config ${rumdlConfig}";
@@ -195,11 +211,16 @@
                 types = [ "markdown" ];
               };
 
+              # === Shell ===
               shellcheck.enable = true;
+
+              # === Unified formatter ===
               treefmt = {
                 enable = true;
                 entry = "${config.treefmt.build.wrapper}/bin/treefmt";
               };
+
+              # === Terraform ===
               # CI runs this separately because provider downloads need the network.
               terraform-check = {
                 enable = true;

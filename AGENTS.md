@@ -1,7 +1,8 @@
-# Development
+# Repository development instructions
 
-Use `nix develop` and run the checks in the README. Stage new files before
-running `nix flake check`. The nix-overlay input in flake.lock pins Terraform.
+Use `nix develop`. Follow the [development checks](README.md#1-development).
+Stage new files before running `nix flake check`. The nix-overlay input in
+`flake.lock` pins Terraform.
 
 If Nix is unavailable, [install mise](https://mise.jdx.dev/getting-started.html)
 for the current user if needed. Review the flake and run the following from

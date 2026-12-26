@@ -1,16 +1,28 @@
 version: 2
 updates:
-  - package-ecosystem: "nix"
-    directory: "/"
-    schedule:
-      interval: "daily"
-    commit-message:
-      prefix: "chore(deps)"
-
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "daily"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "nix"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    groups:
+      nix-inputs:
+        patterns:
+          - "*"
     commit-message:
       prefix: "chore(deps)"
 
@@ -24,6 +36,7 @@ updates:
     groups:
       providers:
         group-by: "dependency-name"
-        patterns: ["*"]
+        patterns:
+          - "*"
     commit-message:
       prefix: "chore(deps)"

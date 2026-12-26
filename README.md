@@ -1,6 +1,6 @@
 # azure-workbench
 
-My personal Azure environment for Databricks development and experimentation.
+Terraform configuration for a personal Azure Databricks workspace.
 
 Each Terraform root owns a separate state. Apply them in order.
 
@@ -63,7 +63,7 @@ credentials out of Git.
    subscription. Ensure the required Azure resource providers are registered.
 4. Set environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID` and `STATE_ACCOUNT` (the storage account name).
-5. Run **Actions → Terraform → Run workflow** on main for foundation.
+5. Run **Actions → ci → Run workflow** on main for foundation.
    Inspect the plan, then run again with **Apply changes** selected.
    This creates and applies a fresh plan. Repeat for databricks.
 
