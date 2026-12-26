@@ -15,30 +15,44 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   validate:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
-      - run: nix flake check --no-build
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ github.token }}
+      - name: Verify Actions provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: nix run .#gh-actions-lock -- --verify
+      - run: nix flake check --print-build-logs
+      - name: Scan Git history
+        run: nix develop .#ci --command bash -c 'gitleaks detect --redact && betterleaks git --redact'
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: 1.13.5
-      - run: |
-          terraform fmt -check -recursive
-          for root in bootstrap foundation databricks; do
-            terraform -chdir="$root" init -backend=false -lockfile=readonly
-            terraform -chdir="$root" validate
-          done
+          terraform_wrapper: false
+      - run: bash scripts/check-terraform.sh
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: azure
     concurrency: azure-workbench
     permissions:
@@ -55,8 +69,10 @@ jobs:
       STATE_ACCOUNT: ${{ secrets.STATE_ACCOUNT }}
       TF_INPUT: "false"
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: 1.13.5
           terraform_wrapper: false
