@@ -80,7 +80,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: azure
-    concurrency: azure-workbench
+    concurrency:
+      group: azure-workbench
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
@@ -113,6 +115,7 @@ jobs:
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           STATE_ACCOUNT: ${{ secrets.STATE_ACCOUNT }}
           TF_INPUT: "false"
+          TF_IN_AUTOMATION: "true"
           APPLY: ${{ inputs.apply }}
         run: |
           terraform init -lockfile=readonly -backend-config="storage_account_name=$STATE_ACCOUNT"

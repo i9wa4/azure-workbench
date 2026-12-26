@@ -3,7 +3,9 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns:
@@ -18,7 +20,9 @@ updates:
   - package-ecosystem: "nix"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
+    cooldown:
+      default-days: 7
     groups:
       nix-inputs:
         patterns:
@@ -32,7 +36,9 @@ updates:
       - "/foundation"
       - "/databricks"
     schedule:
-      interval: "daily"
+      interval: "monthly"
+    cooldown:
+      default-days: 7
     groups:
       providers:
         group-by: "dependency-name"
