@@ -13,10 +13,10 @@ the repository root in Bash. Run it again after a lockfile change.
 set -e
 export MISE_EXPERIMENTAL=1 TENV_AUTO_INSTALL=true
 mise trust .
-tenv_dir=$(mise nix build --no-build .#tenv)
-azure_dir=$(mise nix build --no-build .#azure-cli)
+tenv_dir=$(mise nix build --no-build '.#tenv')
+azure_dir=$(mise nix build --no-build '.#azure-cli')
 export PATH="$tenv_dir/bin:$azure_dir/bin:$PATH"
-out=$(mise nix eval .#terraform)
+out=$(mise nix eval '.#terraform')
 version=${out##*-terraform-}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 export TFENV_TERRAFORM_VERSION="$version"
@@ -29,7 +29,7 @@ official Terraform release. Shell hooks are skipped. For individual checks,
 use the exported Nix packages.
 
 ```sh
-nixfmt=$(mise nix build --no-build .#nixfmt)
+nixfmt=$(mise nix build --no-build '.#nixfmt')
 "$nixfmt/bin/nixfmt" --check flake.nix
 ```
 
