@@ -28,7 +28,7 @@ Stage new files before running Nix checks. Review and stage formatter changes.
 - `bash scripts/check-terraform.sh` checks formatting and validates all three
   roots without accessing Azure. The hook runs it on Terraform changes.
   Provider installation requires network access.
-- After changing workflow dependencies, run `nix run .#gh-actions-lock`
+- After changing workflow dependencies, run `nix run '.#gh-actions-lock'`
   and commit the updated lockfile.
 
 ## 2. Bootstrap once
